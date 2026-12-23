@@ -137,7 +137,13 @@ export function SessionMap({
         <Polyline
           key={`spd-${i}`}
           positions={seg.positions}
-          pathOptions={{color: seg.color, weight: 6, opacity: 0.88}}
+          pathOptions={{
+            color: seg.color,
+            weight: 7,
+            opacity: 0.92,
+            lineJoin: 'round',
+            lineCap: 'round',
+          }}
         />
       ))}
       {visibleSegs.map(seg => (

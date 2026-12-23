@@ -1,46 +1,99 @@
 import type {ParsedSession, SampleRow, SessionMeta} from './types';
 
 /**
- * Synthetic fleet: phones driving Gulshan-e-Iqbal Block 7, Karachi.
- * Same JSONL schema as the app. Events are planted in IMU + GPS so the
- * detector (not this file) is what flags potholes / traffic / works.
+ * Synthetic fleet driving on-street around Gulshan-e-Iqbal Block 7 / NED.
+ * Waypoints follow Shabbir Ahmed Usmani Rd → Abul Hasan Isphahani Rd →
+ * KU Circular Rd → NED Circular Rd and back (OSM-aligned, not a diagonal
+ * through the blocks). Same JSONL schema as the app.
  */
 const SESSION_START_MS = 1734920400000;
 const SAMPLE_INTERVAL_MS = 1000;
 const TOTAL_SAMPLES = 168;
 export const DEMO_FLEET_SIZE = 18;
 
+/** Street-centerline loop (lat, lon). Keep points dense so segments stay on road. */
 const KARACHI_GULSHAN_B7_WAYPOINTS: [number, number][] = [
-  [24.93185, 67.0942],
-  [24.9324, 67.0958],
-  [24.9331, 67.0972],
-  [24.93385, 67.0988],
-  [24.9346, 67.1002],
-  [24.93535, 67.1015],
-  [24.9361, 67.1028],
-  [24.93675, 67.1041],
-  [24.9372, 67.1055],
-  [24.93755, 67.107],
-  [24.9378, 67.1084],
-  [24.93795, 67.1098],
-  [24.9377, 67.1112],
-  [24.9372, 67.1125],
-  [24.9365, 67.1136],
-  [24.9356, 67.1142],
-  [24.9345, 67.1145],
-  [24.9334, 67.114],
-  [24.9325, 67.1128],
-  [24.9318, 67.1115],
-  [24.9312, 67.11],
-  [24.9308, 67.1085],
-  [24.9305, 67.1068],
-  [24.9304, 67.105],
-  [24.9306, 67.1032],
-  [24.931, 67.1015],
-  [24.9315, 67.0998],
-  [24.932, 67.0982],
-  [24.9325, 67.0966],
-  [24.93185, 67.0942],
+  // Shabbir Ahmed Usmani Rd / Block 7 streets, heading east
+  [24.93133, 67.0947],
+  [24.9312, 67.09482],
+  [24.93156, 67.09528],
+  [24.93084, 67.09595],
+  [24.93047, 67.09629],
+  [24.92963, 67.09707],
+  [24.92912, 67.09752],
+  [24.92949, 67.09793],
+  [24.92978, 67.09828],
+  [24.93022, 67.09882],
+  [24.9309, 67.09973],
+  [24.93135, 67.10032],
+  [24.93167, 67.10074],
+  [24.93202, 67.10119],
+  [24.9324, 67.10169],
+  // Abul Hasan Isphahani Rd, northeast
+  [24.93311, 67.10259],
+  [24.93354, 67.10315],
+  [24.93411, 67.10389],
+  [24.93464, 67.10461],
+  [24.93508, 67.10521],
+  [24.93505, 67.10637],
+  [24.93545, 67.10715],
+  [24.93569, 67.10776],
+  // KU Circular Rd, east toward NED
+  [24.93638, 67.10948],
+  [24.93695, 67.11021],
+  [24.93738, 67.11074],
+  [24.93798, 67.11166],
+  [24.93818, 67.11196],
+  [24.93916, 67.11346],
+  // NED Circular Rd around campus
+  [24.93873, 67.11414],
+  [24.93834, 67.11433],
+  [24.93784, 67.11434],
+  [24.93749, 67.11445],
+  [24.93704, 67.11502],
+  [24.93658, 67.11539],
+  [24.93604, 67.1154],
+  [24.9355, 67.11568],
+  [24.93522, 67.11608],
+  [24.93482, 67.11639],
+  [24.93431, 67.11673],
+  // University Rd south of NED, then back to Isphahani
+  [24.9335, 67.1174],
+  [24.93229, 67.11884],
+  [24.9312, 67.11845],
+  [24.93039, 67.11756],
+  [24.93002, 67.1166],
+  [24.92934, 67.11505],
+  [24.9286, 67.11384],
+  [24.92807, 67.11262],
+  [24.93007, 67.11275],
+  [24.93119, 67.11198],
+  [24.93175, 67.11161],
+  [24.93254, 67.11105],
+  [24.933, 67.11072],
+  [24.93348, 67.1104],
+  [24.93392, 67.11009],
+  [24.93273, 67.10797],
+  [24.93339, 67.10619],
+  [24.93408, 67.10579],
+  [24.93438, 67.10564],
+  [24.93382, 67.10494],
+  [24.93322, 67.10414],
+  [24.93261, 67.10336],
+  [24.93201, 67.10257],
+  [24.9313, 67.10186],
+  [24.93093, 67.10136],
+  [24.93063, 67.10095],
+  [24.93028, 67.10049],
+  // Usmani Rd west, back to start
+  [24.92971, 67.09837],
+  [24.92904, 67.09761],
+  [24.92963, 67.09707],
+  [24.93047, 67.09629],
+  [24.93084, 67.09595],
+  [24.93156, 67.09528],
+  [24.9312, 67.09482],
+  [24.93133, 67.0947],
 ];
 
 function lerp(a: number, b: number, t: number): number {
@@ -52,29 +105,71 @@ function hash(n: number): number {
   return x - Math.floor(x);
 }
 
+function haversineM(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const r = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+  return 2 * r * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+function offsetPerpendicular(
+  lat: number,
+  lon: number,
+  lat2: number,
+  lon2: number,
+  meters: number,
+): [number, number] {
+  const dLat = ((lat2 - lat) * Math.PI) / 180;
+  const dLon = ((lon2 - lon) * Math.PI) / 180;
+  const heading = Math.atan2(dLon, dLat) + Math.PI / 2;
+  const latM = 111_320;
+  const lonM = 111_320 * Math.cos((lat * Math.PI) / 180);
+  return [
+    lat + (Math.cos(heading) * meters) / latM,
+    lon + (Math.sin(heading) * meters) / lonM,
+  ];
+}
+
+/** Sample along the polyline by distance so the trace stays on the street. */
 function interpolateWaypoints(
   waypoints: [number, number][],
   count: number,
   user: number,
 ): [number, number][] {
-  const segments = waypoints.length - 1;
+  const segLen: number[] = [0];
+  for (let i = 1; i < waypoints.length; i++) {
+    const [a, b] = [waypoints[i - 1], waypoints[i]];
+    segLen.push(
+      segLen[i - 1] + haversineM(a[0], a[1], b[0], b[1]),
+    );
+  }
+  const total = segLen[segLen.length - 1] || 1;
+  const laneM = (hash(user + 3) - 0.5) * 3.2;
   const out: [number, number][] = [];
-  const jitter = 0.00005 + user * 0.000002;
   for (let i = 0; i < count; i++) {
-    const t = i / (count - 1);
-    const pos = t * segments;
-    const seg = Math.min(Math.floor(pos), segments - 1);
-    const local = pos - seg;
+    const dist = (i / (count - 1)) * total;
+    let seg = 0;
+    while (seg < segLen.length - 2 && segLen[seg + 1] < dist) {
+      seg++;
+    }
+    const span = Math.max(1e-6, segLen[seg + 1] - segLen[seg]);
+    const t = (dist - segLen[seg]) / span;
     const [lat0, lon0] = waypoints[seg];
     const [lat1, lon1] = waypoints[seg + 1];
-    const wobble =
-      Math.sin(i * 0.31 + user) * 0.0001 + Math.cos(i * 0.17) * 0.00007;
-    out.push([
-      lerp(lat0, lat1, local) + wobble + (hash(user * 17 + i) - 0.5) * jitter,
-      lerp(lon0, lon1, local) -
-        wobble * 0.7 +
-        (hash(user * 31 + i) - 0.5) * jitter,
-    ]);
+    const lat = lerp(lat0, lat1, t);
+    const lon = lerp(lon0, lon1, t);
+    const wobble = laneM + Math.sin(i * 0.19 + user) * 0.6;
+    out.push(offsetPerpendicular(lat, lon, lat1, lon1, wobble));
   }
   return out;
 }
