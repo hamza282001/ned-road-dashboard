@@ -10,6 +10,7 @@
   --accent: #3b82f6;
   --accent-soft: rgba(59, 130, 246, 0.15);
   --success: #10b981;
+  --warn: #f97316;
   --danger: #f43f5e;
   --start: #10b981;
   --end: #f43f5e;
@@ -444,4 +445,253 @@ body {
 .leaflet-custom-marker {
   background: transparent;
   border: none;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: 99px;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-chip.is-on {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--inc) 55%, transparent);
+  background: color-mix(in srgb, var(--inc) 18%, var(--panel));
+}
+
+.filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--inc, var(--accent));
+}
+
+.filter-n {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.alert-empty {
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding: 0.35rem 0;
+}
+
+.alert-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.6rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.alert-item:hover,
+.alert-item.is-selected {
+  border-color: var(--border-strong);
+  background: var(--panel-hover);
+}
+
+.alert-letter {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alert-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.alert-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.alert-meta {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.text-btn {
+  margin-top: 0.75rem;
+  background: none;
+  border: none;
+  color: #93c5fd;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+
+.text-btn:hover {
+  text-decoration: underline;
+}
+
+.map-legend {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lg-speed,
+.lg-dot {
+  width: 14px;
+  height: 4px;
+  border-radius: 99px;
+  display: inline-block;
+}
+
+.lg-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.lg-slow {
+  background: #ef4444;
+}
+
+.lg-ok {
+  background: #22c55e;
+}
+
+.inc-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--inc);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.inc-marker.is-selected {
+  outline: 3px solid #fff;
+  transform: scale(1.12);
+}
+
+.inc-marker b {
+  font-weight: 800;
+}
+
+.inc-count {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: #0b1220;
+  border: 1px solid #fff;
+  color: #fff;
+  font-size: 0.58rem;
+  font-style: normal;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inc-popup {
+  min-width: 180px;
+}
+
+.inc-popup strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.inc-popup p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.inc-popup-meta {
+  margin-top: 0.45rem !important;
+  color: #64748b;
+  font-size: 0.7rem !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #121a24;
+  color: #f1f5f9;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.leaflet-popup-tip {
+  background: #121a24;
+}
+
+.leaflet-popup-content {
+  margin: 0.75rem 0.85rem;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: #94a3b8;
 }

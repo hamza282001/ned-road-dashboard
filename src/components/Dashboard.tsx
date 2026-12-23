@@ -1,19 +1,52 @@
-import {type ReactNode, useCallback, useMemo, useState} from 'react';
-import {DEMO_LOCATION_LABEL, getDemoSession} from '../demoSession';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
+import {detectFromSessions, INCIDENT_META} from '../detectIncidents';
+import {
+  DEMO_FLEET_SIZE,
+  DEMO_LOCATION_LABEL,
+  getDemoFleet,
+  getDemoSession,
+} from '../demoSession';
 import {parseExportFile} from '../parseSession';
 import {computeStats, formatDuration, formatTime} from '../stats';
-import type {ParsedSession, SampleRow} from '../types';
+import type {IncidentKind, ParsedSession, RoadIncident, SampleRow} from '../types';
 import {SessionMap} from './SessionMap';
 
+const ALL_KINDS = Object.keys(INCIDENT_META) as IncidentKind[];
+
 export function Dashboard() {
-  const [session, setSession] = useState<ParsedSession | null>(() => getDemoSession());
+  const [session, setSession] = useState<ParsedSession | null>(() =>
+    getDemoSession(),
+  );
+  const [fleet, setFleet] = useState<ParsedSession[] | null>(() => getDemoFleet());
   const [isDemo, setIsDemo] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [activeKinds, setActiveKinds] = useState<Set<IncidentKind>>(
+    () => new Set(ALL_KINDS),
+  );
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(
+    null,
+  );
 
   const stats = useMemo(
     () => (session ? computeStats(session) : null),
     [session],
+  );
+
+  const detection = useMemo(
+    () => detectFromSessions(fleet ?? (session ? [session] : [])),
+    [fleet, session],
+  );
+
+  const visibleAlerts = useMemo(
+    () => detection.incidents.filter(i => activeKinds.has(i.kind)),
+    [detection.incidents, activeKinds],
   );
 
   const gpsPath = useMemo(() => {
@@ -32,6 +65,41 @@ export function Dashboard() {
   const selectedSample: SampleRow | null =
     session?.samples[selectedIndex] ?? gpsPath[0] ?? null;
 
+  const selectIncident = useCallback(
+    (inc: RoadIncident) => {
+      setSelectedIncidentId(inc.id);
+      if (!session) {
+        return;
+      }
+      let best = 0;
+      let bestD = Infinity;
+      session.samples.forEach((s, idx) => {
+        if (typeof s.latitude !== 'number' || typeof s.longitude !== 'number') {
+          return;
+        }
+        const d =
+          (s.latitude - inc.latitude) ** 2 + (s.longitude - inc.longitude) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = idx;
+        }
+      });
+      setSelectedIndex(best);
+    },
+    [session],
+  );
+
+  const resetDemo = useCallback(() => {
+    const nextFleet = getDemoFleet();
+    setFleet(nextFleet);
+    setSession(nextFleet[0]);
+    setIsDemo(true);
+    setError(null);
+    setSelectedIndex(0);
+    setSelectedIncidentId(null);
+    setActiveKinds(new Set(ALL_KINDS));
+  }, []);
+
   const onFile = useCallback(async (file: File) => {
     setError(null);
     try {
@@ -42,7 +110,9 @@ export function Dashboard() {
         return;
       }
       setSession(parsed);
+      setFleet([parsed]);
       setIsDemo(false);
+      setSelectedIncidentId(null);
       const firstGps = parsed.samples.findIndex(
         s => typeof s.latitude === 'number' && typeof s.longitude === 'number',
       );
@@ -68,11 +138,11 @@ export function Dashboard() {
           </div>
           <div>
             <h1>Road Monitoring</h1>
-            <p className="brand-sub">Fleet session analytics</p>
+            <p className="brand-sub">Crowd-sourced road conditions</p>
           </div>
           {isDemo && (
             <span className="demo-badge" title={DEMO_LOCATION_LABEL}>
-              Demo · {DEMO_LOCATION_LABEL}
+              Demo fleet · {DEMO_FLEET_SIZE} phones · {DEMO_LOCATION_LABEL}
             </span>
           )}
         </header>
@@ -100,6 +170,24 @@ export function Dashboard() {
             <Section title="Overview">
               <div className="metric-grid">
                 <Metric
+                  label="Phones"
+                  value={String(detection.summary.phones)}
+                />
+                <Metric
+                  label="Road alerts"
+                  value={String(detection.summary.total)}
+                />
+                <Metric
+                  label="Potholes"
+                  value={String(detection.summary.potholes)}
+                />
+                <Metric
+                  label="Traffic / works"
+                  value={String(
+                    detection.summary.congestion + detection.summary.workZones,
+                  )}
+                />
+                <Metric
                   label="Route distance"
                   value={`${stats.distanceKm.toFixed(2)} km`}
                 />
@@ -107,12 +195,70 @@ export function Dashboard() {
                   label="Max speed"
                   value={`${(stats.maxSpeedMps * 3.6).toFixed(0)} km/h`}
                 />
-                <Metric label="Snapshots" value={String(stats.pointCount)} />
-                <Metric
-                  label="Duration"
-                  value={formatDuration(stats.durationMs)}
-                />
               </div>
+            </Section>
+
+            <Section title="Detected on this corridor">
+              <p className="hint">
+                From accelerometer jolts, gyro swerves, and GPS speed — not
+                cameras. Markers grow with how many phones report the same spot.
+              </p>
+              <div className="filter-row" role="group" aria-label="Alert types">
+                {ALL_KINDS.map(kind => {
+                  const meta = INCIDENT_META[kind];
+                  const on = activeKinds.has(kind);
+                  const n = detection.incidents.filter(i => i.kind === kind)
+                    .length;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      className={`filter-chip${on ? ' is-on' : ''}`}
+                      style={{'--inc': meta.color} as CSSProperties}
+                      onClick={() => {
+                        setActiveKinds(prev => {
+                          const next = new Set(prev);
+                          if (next.has(kind)) {
+                            next.delete(kind);
+                          } else {
+                            next.add(kind);
+                          }
+                          return next.size ? next : new Set(ALL_KINDS);
+                        });
+                      }}>
+                      <span className="filter-dot" />
+                      {meta.short}
+                      <span className="filter-n">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <ul className="alert-list">
+                {visibleAlerts.length === 0 && (
+                  <li className="alert-empty">No alerts in this filter.</li>
+                )}
+                {visibleAlerts.map(inc => (
+                  <li key={inc.id}>
+                    <button
+                      type="button"
+                      className={`alert-item${selectedIncidentId === inc.id ? ' is-selected' : ''}`}
+                      onClick={() => selectIncident(inc)}>
+                      <span
+                        className="alert-letter"
+                        style={{background: INCIDENT_META[inc.kind].color}}>
+                        {INCIDENT_META[inc.kind].letter}
+                      </span>
+                      <span className="alert-body">
+                        <span className="alert-title">{inc.title}</span>
+                        <span className="alert-meta">
+                          {inc.reportCount} phone
+                          {inc.reportCount === 1 ? '' : 's'} · {inc.severity}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </Section>
 
             <Section title="Session">
@@ -131,6 +277,8 @@ export function Dashboard() {
                     ? formatTime(session.meta.startedAtMs)
                     : '—'}
                 </dd>
+                <dt>Duration</dt>
+                <dd>{formatDuration(stats.durationMs)}</dd>
               </dl>
             </Section>
 
@@ -191,8 +339,14 @@ export function Dashboard() {
           </>
         )}
 
+        {!isDemo && (
+          <button type="button" className="text-btn" onClick={resetDemo}>
+            Reset to Gulshan demo fleet
+          </button>
+        )}
+
         <footer className="sidebar-footer">
-          Processed locally in your browser · Map © OpenStreetMap
+          Inferred from phone IMU + GPS in the browser · Map © OpenStreetMap
         </footer>
       </aside>
 
@@ -203,9 +357,26 @@ export function Dashboard() {
               <h2>{isDemo ? DEMO_LOCATION_LABEL : 'Recording route'}</h2>
               {stats && (
                 <p>
-                  {stats.gpsPointCount} GPS fixes · {stats.distanceKm.toFixed(1)} km
+                  {detection.summary.phones} phone
+                  {detection.summary.phones === 1 ? '' : 's'} ·{' '}
+                  {detection.summary.total} alerts · {stats.distanceKm.toFixed(1)}{' '}
+                  km
                 </p>
               )}
+              <ul className="map-legend">
+                <li>
+                  <i className="lg-speed lg-slow" /> Crawl / jam
+                </li>
+                <li>
+                  <i className="lg-speed lg-ok" /> Free flow
+                </li>
+                <li>
+                  <i className="lg-dot" style={{background: '#f43f5e'}} /> Pothole
+                </li>
+                <li>
+                  <i className="lg-dot" style={{background: '#ef4444'}} /> Works
+                </li>
+              </ul>
             </div>
             <SessionMap
               key={session.meta.sessionId ?? session.meta.fileName ?? 'map'}
@@ -215,12 +386,17 @@ export function Dashboard() {
                   ? selectedSample
                   : null
               }
-              onSelect={row => {
+              incidents={detection.incidents}
+              slowSegments={detection.slowSegments}
+              activeKinds={activeKinds}
+              selectedIncidentId={selectedIncidentId}
+              onSelectSample={row => {
                 const idx = session.samples.indexOf(row);
                 if (idx >= 0) {
                   setSelectedIndex(idx);
                 }
               }}
+              onSelectIncident={selectIncident}
             />
           </>
         )}
