@@ -1,7 +1,20 @@
 # Deploy dashboard to Vercel (Hobby)
 
-Repo: **https://github.com/hamza282001/ned-road-monitoring**  
 GitHub owner: **hamza282001**
+
+## Recommended: deploy from the dashboard-only repo (public)
+
+If import of the full monorepo fails (“Preparing Git Repository… unexpected error”), use this repo instead (no **Root Directory** setting):
+
+**https://github.com/hamza282001/ned-road-dashboard**
+
+[Import on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhamza282001%2Fned-road-dashboard&project-name=ned-road-dashboard)
+
+Full app + Android code stays in: **https://github.com/hamza282001/ned-road-monitoring**
+
+## Monorepo import (optional)
+
+Repo: **https://github.com/hamza282001/ned-road-monitoring** — set **Root Directory** = `dashboard`.
 
 ## Important (fixes “Deployment Blocked”)
 

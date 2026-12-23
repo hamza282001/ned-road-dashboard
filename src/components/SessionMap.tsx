@@ -63,7 +63,7 @@ export function SessionMap({path, selected, onSelect}: Props) {
   const center: L.LatLngTuple =
     path.length > 0
       ? [path[0].latitude!, path[0].longitude!]
-      : [33.6844, 73.0479];
+      : [24.9342, 67.0985];
 
   return (
     <MapContainer
@@ -75,7 +75,10 @@ export function SessionMap({path, selected, onSelect}: Props) {
       <FitBounds path={path} />
       <PanToSelected selected={selected} />
       {positions.length > 1 && (
-        <Polyline positions={positions} pathOptions={{color: '#2d6cdf', weight: 5}} />
+        <Polyline
+          positions={positions}
+          pathOptions={{color: '#3b82f6', weight: 6, opacity: 0.92}}
+        />
       )}
       {start && (
         <Marker

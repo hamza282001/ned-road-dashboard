@@ -1,5 +1,5 @@
-import {useCallback, useMemo, useState} from 'react';
-import {getDemoSession} from '../demoSession';
+import {type ReactNode, useCallback, useMemo, useState} from 'react';
+import {DEMO_LOCATION_LABEL, getDemoSession} from '../demoSession';
 import {parseExportFile} from '../parseSession';
 import {computeStats, formatDuration, formatTime} from '../stats';
 import type {ParsedSession, SampleRow} from '../types';
@@ -54,18 +54,33 @@ export function Dashboard() {
   }, []);
 
   const hasGps = gpsPath.length > 0;
+  const progressPct =
+    session && session.samples.length > 1
+      ? (selectedIndex / (session.samples.length - 1)) * 100
+      : 0;
 
   return (
     <div className="dash">
       <aside className="sidebar">
         <header className="brand">
-          <h1>NED Road Monitoring</h1>
-          <p>Session dashboard · OpenStreetMap</p>
-          {isDemo && <span className="demo-badge">Demo data</span>}
+          <div className="brand-mark" aria-hidden>
+            NED
+          </div>
+          <div>
+            <h1>Road Monitoring</h1>
+            <p className="brand-sub">Fleet session analytics</p>
+          </div>
+          {isDemo && (
+            <span className="demo-badge" title={DEMO_LOCATION_LABEL}>
+              Demo · {DEMO_LOCATION_LABEL}
+            </span>
+          )}
         </header>
 
-        <label className="upload">
-          <span>Load export (JSONL or CSV)</span>
+        <label className="upload-zone">
+          <span className="upload-icon">↑</span>
+          <span className="upload-title">Import recording</span>
+          <span className="upload-sub">JSONL or CSV from the mobile app</span>
           <input
             type="file"
             accept=".jsonl,.json,.csv"
@@ -80,59 +95,58 @@ export function Dashboard() {
 
         {error && <p className="error">{error}</p>}
 
-        {isDemo && (
-          <p className="hint demo-hint">
-            Showing a sample drive with GPS and sensors. Upload your own export to
-            replace it.
-          </p>
-        )}
-
-        <p className="hint">
-          Data stays in your browser. No API keys. Map tiles from{' '}
-          <a href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">
-            OpenStreetMap
-          </a>
-          .
-        </p>
-
         {session && stats && (
           <>
-            <section className="card">
-              <h2>Session</h2>
-              <dl>
+            <Section title="Overview">
+              <div className="metric-grid">
+                <Metric
+                  label="Route distance"
+                  value={`${stats.distanceKm.toFixed(2)} km`}
+                />
+                <Metric
+                  label="Max speed"
+                  value={`${(stats.maxSpeedMps * 3.6).toFixed(0)} km/h`}
+                />
+                <Metric label="Snapshots" value={String(stats.pointCount)} />
+                <Metric
+                  label="Duration"
+                  value={formatDuration(stats.durationMs)}
+                />
+              </div>
+            </Section>
+
+            <Section title="Session">
+              <dl className="data-list">
+                <dt>Location</dt>
+                <dd>{isDemo ? DEMO_LOCATION_LABEL : 'From upload'}</dd>
                 <dt>File</dt>
                 <dd>{session.meta.fileName ?? '—'}</dd>
                 <dt>Session ID</dt>
-                <dd className="mono">{session.meta.sessionId ?? '—'}</dd>
+                <dd className="mono truncate">
+                  {session.meta.sessionId ?? '—'}
+                </dd>
                 <dt>Started</dt>
                 <dd>
                   {session.meta.startedAtMs
                     ? formatTime(session.meta.startedAtMs)
                     : '—'}
                 </dd>
-                <dt>Duration</dt>
-                <dd>{formatDuration(stats.durationMs)}</dd>
               </dl>
-            </section>
+            </Section>
 
-            <section className="card">
-              <h2>Summary</h2>
-              <dl>
-                <dt>Snapshots</dt>
-                <dd>{stats.pointCount}</dd>
-                <dt>GPS points</dt>
-                <dd>{stats.gpsPointCount}</dd>
-                <dt>Route length</dt>
-                <dd>{stats.distanceKm.toFixed(2)} km</dd>
-                <dt>Max speed</dt>
-                <dd>{(stats.maxSpeedMps * 3.6).toFixed(1)} km/h</dd>
-                <dt>Sensors</dt>
-                <dd>{stats.sensorKeys.join(', ') || '—'}</dd>
-              </dl>
-            </section>
-
-            <section className="card">
-              <h2>Timeline</h2>
+            <Section title="Timeline">
+              <div className="timeline-head">
+                <span>{selectedSample ? formatTime(selectedSample.timeMs) : '—'}</span>
+                <span className="muted">
+                  {selectedIndex + 1} / {session.samples.length}
+                </span>
+              </div>
+              <div className="timeline-track">
+                <div
+                  className="timeline-fill"
+                  style={{width: `${progressPct}%`}}
+                />
+              </div>
               <input
                 type="range"
                 className="slider"
@@ -141,81 +155,114 @@ export function Dashboard() {
                 value={selectedIndex}
                 onChange={e => setSelectedIndex(Number(e.target.value))}
               />
-              <p className="mono small">
-                {selectedSample
-                  ? `${formatTime(selectedSample.timeMs)} · index ${selectedIndex}`
-                  : '—'}
-              </p>
-            </section>
+            </Section>
 
             {selectedSample && (
-              <section className="card">
-                <h2>Selected row</h2>
-                <dl>
-                  <dt>timeMs</dt>
-                  <dd className="mono">{selectedSample.timeMs}</dd>
-                  {selectedSample.latitude != null && (
-                    <>
-                      <dt>latitude</dt>
-                      <dd>{selectedSample.latitude.toFixed(6)}</dd>
-                    </>
-                  )}
-                  {selectedSample.longitude != null && (
-                    <>
-                      <dt>longitude</dt>
-                      <dd>{selectedSample.longitude.toFixed(6)}</dd>
-                    </>
-                  )}
-                  {selectedSample.altitude != null && (
-                    <>
-                      <dt>altitude (m)</dt>
-                      <dd>{selectedSample.altitude.toFixed(1)}</dd>
-                    </>
-                  )}
-                  {selectedSample.speed != null && (
-                    <>
-                      <dt>speed (m/s)</dt>
-                      <dd>{selectedSample.speed.toFixed(2)}</dd>
-                    </>
-                  )}
-                </dl>
-                {Object.entries(selectedSample.sensors).map(([name, values]) => (
-                  <div key={name} className="sensor-block">
-                    <strong>{name}</strong>
-                    <code>{values.map(v => v.toFixed(4)).join(', ')}</code>
-                  </div>
-                ))}
-              </section>
+              <Section title="Selected sample">
+                <div className="gps-grid">
+                  <GpsChip label="Lat" value={selectedSample.latitude?.toFixed(6)} />
+                  <GpsChip label="Lon" value={selectedSample.longitude?.toFixed(6)} />
+                  <GpsChip
+                    label="Alt (m)"
+                    value={selectedSample.altitude?.toFixed(1)}
+                  />
+                  <GpsChip
+                    label="Speed"
+                    value={
+                      selectedSample.speed != null
+                        ? `${(selectedSample.speed * 3.6).toFixed(1)} km/h`
+                        : undefined
+                    }
+                  />
+                </div>
+                <label className="field-label">Sensors</label>
+                <div className="sensor-grid">
+                  {Object.entries(selectedSample.sensors).map(([name, values]) => (
+                    <div key={name} className="sensor-card">
+                      <span className="sensor-name">{name}</span>
+                      <span className="sensor-values">
+                        {values.map(v => v.toFixed(3)).join(' · ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Section>
             )}
           </>
         )}
+
+        <footer className="sidebar-footer">
+          Processed locally in your browser · Map © OpenStreetMap
+        </footer>
       </aside>
 
       <main className="map-wrap">
+        {session && hasGps && (
+          <>
+            <div className="map-overlay">
+              <h2>{isDemo ? DEMO_LOCATION_LABEL : 'Recording route'}</h2>
+              {stats && (
+                <p>
+                  {stats.gpsPointCount} GPS fixes · {stats.distanceKm.toFixed(1)} km
+                </p>
+              )}
+            </div>
+            <SessionMap
+              key={session.meta.sessionId ?? session.meta.fileName ?? 'map'}
+              path={gpsPath}
+              selected={
+                selectedSample && typeof selectedSample.latitude === 'number'
+                  ? selectedSample
+                  : null
+              }
+              onSelect={row => {
+                const idx = session.samples.indexOf(row);
+                if (idx >= 0) {
+                  setSelectedIndex(idx);
+                }
+              }}
+            />
+          </>
+        )}
         {session && !hasGps && (
           <div className="map-placeholder">
-            This file has no latitude/longitude. Grant location permission and
-            record again, or check GPS in the export.
+            No GPS in this file. Record with location permission enabled.
           </div>
         )}
-        {session && hasGps && (
-          <SessionMap
-            key={session.meta.sessionId ?? session.meta.fileName ?? 'map'}
-            path={gpsPath}
-            selected={
-              selectedSample && typeof selectedSample.latitude === 'number'
-                ? selectedSample
-                : null
-            }
-            onSelect={row => {
-              const idx = session.samples.indexOf(row);
-              if (idx >= 0) {
-                setSelectedIndex(idx);
-              }
-            }}
-          />
-        )}
       </main>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="panel">
+      <h2 className="panel-title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Metric({label, value}: {label: string; value: string}) {
+  return (
+    <div className="metric">
+      <span className="metric-value">{value}</span>
+      <span className="metric-label">{label}</span>
+    </div>
+  );
+}
+
+function GpsChip({label, value}: {label: string; value?: string}) {
+  return (
+    <div className="gps-chip">
+      <span className="gps-chip-label">{label}</span>
+      <span className="gps-chip-value">{value ?? '—'}</span>
     </div>
   );
 }
