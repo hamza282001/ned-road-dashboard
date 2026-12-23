@@ -1,0 +1,253 @@
+:root {
+  --bg: #0f1419;
+  --panel: #1a2332;
+  --border: #2a3544;
+  --text: #e7ecf3;
+  --muted: #8fa0b3;
+  --accent: #2d6cdf;
+  --danger: #e74c3c;
+  --start: #1e8e5a;
+  --end: #c0392b;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.dash {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) 1fr;
+  min-height: 100vh;
+}
+
+@media (max-width: 900px) {
+  .dash {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 60vh;
+  }
+}
+
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 1.25rem;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brand p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.upload input {
+  font-size: 0.8rem;
+}
+
+.card {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+}
+
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.sensor-block {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.sensor-block code {
+  display: block;
+  margin-top: 0.25rem;
+  color: #7ec8ff;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.warn {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: #2a2218;
+  border: 1px solid #5c4a2e;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.warn code {
+  font-size: 0.75rem;
+}
+
+.map-wrap {
+  position: relative;
+  min-height: 400px;
+  height: 100vh;
+}
+
+.session-map {
+  width: 100%;
+  height: 100%;
+}
+
+.map-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2rem;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  border: 2px solid #fff;
+}
+
+.map-pin-start {
+  background: var(--start);
+}
+
+.map-pin-end {
+  background: var(--end);
+}
+
+.map-pin-active {
+  background: var(--accent);
+  width: 20px;
+  height: 20px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.leaflet-custom-marker {
+  background: transparent;
+  border: none;
+}
+
+.hint {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.hint a {
+  color: #7ec8ff;
+}
+
+.demo-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #3d2f14;
+  color: #f0c674;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.demo-hint {
+  color: #c5b07a;
+}
+
+.session-map,
+.session-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  background: #1a2332;
+}
