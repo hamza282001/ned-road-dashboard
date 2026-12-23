@@ -85,8 +85,21 @@ function hasGps(s: SampleRow): boolean {
   );
 }
 
-/** Vibration intensity independent of phone orientation: ||a|| − g. */
+/** `*_window` = [min, max, mean, std, count] of vector magnitude over the interval. */
+function windowOf(s: SampleRow, key: string): number[] | null {
+  const w = s.sensors[key];
+  return w && w.length >= 5 && w[4] > 0 ? w : null;
+}
+
+/**
+ * Peak jolt in the interval, orientation-independent: largest |‖a‖ − g|.
+ * Older exports only have one instantaneous reading per row, which usually misses impacts.
+ */
 function vertDev(s: SampleRow): number | null {
+  const w = windowOf(s, 'accelerometer_window');
+  if (w) {
+    return Math.max(Math.abs(w[1] - G), Math.abs(G - w[0]));
+  }
   const a = s.sensors.accelerometer;
   if (!a || a.length < 3) {
     return null;
@@ -94,7 +107,17 @@ function vertDev(s: SampleRow): number | null {
   return Math.abs(Math.hypot(a[0], a[1], a[2]) - G);
 }
 
+/** Sustained vibration: spread of ‖a‖ within the interval when available. */
+function roughness(s: SampleRow): number | null {
+  const w = windowOf(s, 'accelerometer_window');
+  return w ? w[3] : vertDev(s);
+}
+
 function gyroMag(s: SampleRow): number | null {
+  const w = windowOf(s, 'gyroscope_window');
+  if (w) {
+    return w[1];
+  }
   const g = s.sensors.gyroscope;
   if (!g || g.length < 3) {
     return null;
@@ -176,6 +199,7 @@ function detectOneSession(session: ParsedSession): {
   const samples = session.samples;
   const n = samples.length;
   const verts = samples.map(vertDev);
+  const rough = samples.map(roughness);
   const gyros = samples.map(gyroMag);
   const speeds = samples.map(speedOf);
   const points: RoadIncident[] = [];
@@ -257,8 +281,8 @@ function detectOneSession(session: ParsedSession): {
       if (hasGps(s)) {
         positions.push([s.latitude!, s.longitude!]);
       }
-      if (verts[i] != null) {
-        vertSum += verts[i]!;
+      if (rough[i] != null) {
+        vertSum += rough[i]!;
         vertN++;
       }
       if (speeds[i] != null) {
@@ -328,13 +352,13 @@ function detectOneSession(session: ParsedSession): {
     let c = 0;
     let peak = 0;
     for (let k = 0; k < ROUGH_WINDOW; k++) {
-      const v = verts[i + k];
-      if (v == null) {
+      const r = rough[i + k];
+      if (r == null) {
         continue;
       }
-      sum += v;
+      sum += r;
       c++;
-      peak = Math.max(peak, v);
+      peak = Math.max(peak, verts[i + k] ?? 0);
     }
     const mean = c ? sum / c : 0;
     if (mean >= ROUGH_MEAN_VERT && peak < POTHOLE_VERT * 1.35) {
